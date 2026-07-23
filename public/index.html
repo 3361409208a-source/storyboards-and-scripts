@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>《我重启了AI大模型时代》—— 100集剧本与导演分镜审阅系统</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <!-- Remixicon Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="scifi-theme">
+
+  <!-- Header / Top Bar -->
+  <header class="top-nav">
+    <div class="logo-area">
+      <div class="logo-icon"><i class="ri-movie-2-line"></i></div>
+      <div class="logo-text">
+        <h1>我重启了AI大模型时代</h1>
+        <span class="badge neon-pill">100集剧本 · 导演分镜监制系统</span>
+      </div>
+    </div>
+
+    <!-- Mode Switcher Tabs -->
+    <div class="view-mode-tabs">
+      <button id="modeLiteraryBtn" class="mode-tab active"><i class="ri-book-open-line"></i> 文学剧本 (100集)</button>
+      <button id="modeStoryboardBtn" class="mode-tab"><i class="ri-camera-lens-line"></i> 导演分镜脚本</button>
+    </div>
+
+    <div class="search-box">
+      <i class="ri-search-line search-icon"></i>
+      <input type="text" id="searchInput" placeholder="搜索关键词、镜头号或景别运镜 (例如: 特写, 甩镜头, 稀疏路由)...">
+      <button id="searchBtn"><i class="ri-arrow-right-line"></i></button>
+      <div id="searchResults" class="search-dropdown hidden"></div>
+    </div>
+
+    <div class="nav-controls">
+      <button id="themeToggle" class="icon-btn" title="切换视觉主题"><i class="ri-contrast-2-line"></i></button>
+      <button id="autoScrollToggle" class="icon-btn" title="提词器自动提词/滚动"><i class="ri-play-circle-line"></i></button>
+      <button id="shortcutsBtn" class="icon-btn" title="快捷键说明"><i class="ri-keyboard-line"></i></button>
+    </div>
+  </header>
+
+  <!-- Main Grid Layout -->
+  <div class="main-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2 id="sidebarMainTitle"><i class="ri-folder-film-line"></i> 100集文学剧本</h2>
+        <span id="totalEpBadge" class="count-badge">100 集</span>
+      </div>
+
+      <!-- Core Project Documentation -->
+      <div class="sidebar-section">
+        <div class="section-title"><i class="ri-book-read-line"></i> 剧本设计图纸</div>
+        <ul id="docsList" class="doc-links">
+          <!-- Populated by JS -->
+        </ul>
+      </div>
+
+      <!-- Episode Navigation Accordion -->
+      <div class="sidebar-section">
+        <div class="section-title" id="sectionIndexTitle"><i class="ri-clapperboard-line"></i> 集数分表索引</div>
+        <div id="phaseAccordion" class="phase-accordion">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Reader Stage -->
+    <main class="reader-stage">
+
+      <!-- Reader Controls Toolbar -->
+      <div class="reader-toolbar">
+        <div class="nav-ep-buttons">
+          <button id="prevEpBtn" class="btn secondary-btn" disabled><i class="ri-arrow-left-s-line"></i> 上一集</button>
+          <span id="currentEpPill" class="ep-pill-current">正在加载...</span>
+          <button id="nextEpBtn" class="btn secondary-btn">下一集 <i class="ri-arrow-right-s-line"></i></button>
+        </div>
+
+        <div class="reader-tools">
+          <div class="font-size-control">
+            <i class="ri-font-size-2"></i>
+            <input type="range" id="fontSizeSlider" min="13" max="22" value="15" title="调整字号">
+          </div>
+          <button id="copyBtn" class="btn icon-text-btn" title="复制内容"><i class="ri-file-copy-line"></i> 复制</button>
+          <button id="fullScreenBtn" class="btn icon-text-btn" title="沉浸全屏阅读"><i class="ri-fullscreen-line"></i> 全屏</button>
+        </div>
+      </div>
+
+      <!-- Script Main Output Area -->
+      <article id="scriptContainer" class="script-card">
+        <div class="loading-spinner">
+          <div class="spinner-ring"></div>
+          <p>正在读取《我重启了AI大模型时代》分镜头数据...</p>
+        </div>
+      </article>
+
+      <!-- Reader Footer Nav -->
+      <div class="reader-footer-nav">
+        <button id="prevEpBtnFooter" class="btn secondary-btn"><i class="ri-arrow-left-line"></i> 上一集</button>
+        <div id="readingProgress" class="reading-progress">阅读进度: 1 / 100 集</div>
+        <button id="nextEpBtnFooter" class="btn primary-btn">下一集 <i class="ri-arrow-right-line"></i></button>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden">已成功复制内容！</div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="ri-keyboard-line"></i> 快捷键指南</h3>
+        <button id="closeModal" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ul>
+          <li><kbd>←</kbd> 上一集 / 上一个分镜</li>
+          <li><kbd>→</kbd> 下一集 / 下一个分镜</li>
+          <li><kbd>Space</kbd> 开启/暂停 提词器自动滚动</li>
+          <li><kbd>ESC</kbd> 退出全屏或搜索框</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
