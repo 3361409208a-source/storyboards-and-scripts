@@ -1,13 +1,14 @@
 /* ==========================================================================
-   《我重启了AI大模型时代》—— 100集剧本与分镜头在线审阅系统逻辑
+   《我重启了AI大模型时代》—— 100集剧本、分镜与AI提示词在线系统
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
   let allEpisodes = [];
   let allStoryboards = [];
+  let allPrompts = [];
   let allDocs = [];
   let currentFileIndex = 0;
-  let currentMode = 'literary'; // 'literary' | 'storyboard' | 'doc'
+  let currentMode = 'literary'; // 'literary' | 'storyboard' | 'prompt' | 'doc'
   let autoScrollTimer = null;
 
   // DOM Elements
@@ -34,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Mode Switch Tabs
   const modeLiteraryBtn = document.getElementById('modeLiteraryBtn');
   const modeStoryboardBtn = document.getElementById('modeStoryboardBtn');
+  const modePromptBtn = document.getElementById('modePromptBtn');
   const sidebarMainTitle = document.getElementById('sidebarMainTitle');
   const totalEpBadge = document.getElementById('totalEpBadge');
 
@@ -54,6 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await res.json();
       allEpisodes = data.episodes || [];
       allStoryboards = data.storyboards || [];
+      allPrompts = data.prompts || [];
       allDocs = data.docs || [];
 
       renderDocsList();
@@ -86,13 +89,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Render Episode / Storyboard Accordion
+  // Get current active list
+  function getCurrentList() {
+    if (currentMode === 'storyboard') return allStoryboards;
+    if (currentMode === 'prompt') return allPrompts;
+    return allEpisodes;
+  }
+
+  // Render Episode / Storyboard / Prompt Accordion
   function renderPhaseAccordion() {
-    const list = (currentMode === 'storyboard') ? allStoryboards : allEpisodes;
+    const list = getCurrentList();
     totalEpBadge.textContent = `${list.length} 集`;
-    sidebarMainTitle.innerHTML = currentMode === 'storyboard' 
-      ? `<i class="ri-camera-lens-line"></i> 导演分镜脚本` 
-      : `<i class="ri-folder-film-line"></i> 100集文学剧本`;
+
+    if (currentMode === 'storyboard') {
+      sidebarMainTitle.innerHTML = `<i class="ri-camera-lens-line"></i> 100集导演分镜`;
+    } else if (currentMode === 'prompt') {
+      sidebarMainTitle.innerHTML = `<i class="ri-magic-line"></i> 100集AI提示词`;
+    } else {
+      sidebarMainTitle.innerHTML = `<i class="ri-folder-film-line"></i> 100集文学剧本`;
+    }
 
     phaseAccordion.innerHTML = PHASES.map((phase, idx) => {
       const eps = list.filter(ep => ep.epNum >= phase.min && ep.epNum <= phase.max);
@@ -127,21 +142,24 @@ document.addEventListener('DOMContentLoaded', () => {
       link.addEventListener('click', (e) => {
         e.preventDefault();
         const epNum = parseInt(link.getAttribute('data-epnum'), 10);
-        const list = (currentMode === 'storyboard') ? allStoryboards : allEpisodes;
+        const list = getCurrentList();
         const index = list.findIndex(ep => ep.epNum === epNum);
         if (index !== -1) loadEpisode(index);
       });
     });
   }
 
-  // Load specific Episode / Storyboard
+  // Load specific Episode / Storyboard / Prompt
   async function loadEpisode(index) {
-    const list = (currentMode === 'storyboard') ? allStoryboards : allEpisodes;
+    const list = getCurrentList();
     if (index < 0 || index >= list.length) return;
     currentFileIndex = index;
 
     const ep = list[index];
-    const modeTag = currentMode === 'storyboard' ? '分镜' : '剧本';
+    let modeTag = '剧本';
+    if (currentMode === 'storyboard') modeTag = '分镜';
+    if (currentMode === 'prompt') modeTag = 'AI提示词';
+
     currentEpPill.textContent = `第 ${ep.epNum} / ${list.length} 集 (${modeTag})`;
     readingProgress.textContent = `阅读进度: ${ep.epNum} / ${list.length} 集`;
 
@@ -191,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
     currentMode = 'literary';
     modeLiteraryBtn.classList.add('active');
     modeStoryboardBtn.classList.remove('active');
+    modePromptBtn.classList.remove('active');
     renderPhaseAccordion();
     loadEpisode(0);
   });
@@ -200,12 +219,19 @@ document.addEventListener('DOMContentLoaded', () => {
     currentMode = 'storyboard';
     modeStoryboardBtn.classList.add('active');
     modeLiteraryBtn.classList.remove('active');
+    modePromptBtn.classList.remove('active');
     renderPhaseAccordion();
-    if (allStoryboards.length > 0) {
-      loadEpisode(0);
-    } else {
-      scriptContainer.innerHTML = `<div class="error-msg">分镜头脚本正陆续生成中...</div>`;
-    }
+    loadEpisode(0);
+  });
+
+  modePromptBtn.addEventListener('click', () => {
+    if (currentMode === 'prompt') return;
+    currentMode = 'prompt';
+    modePromptBtn.classList.add('active');
+    modeLiteraryBtn.classList.remove('active');
+    modeStoryboardBtn.classList.remove('active');
+    renderPhaseAccordion();
+    loadEpisode(0);
   });
 
   // Search
@@ -243,10 +269,19 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.search-item').forEach(item => {
         item.addEventListener('click', () => {
           const fn = item.getAttribute('data-filename');
-          if (fn.includes('分镜头脚本')) {
+          if (fn.includes('AI提示词')) {
+            currentMode = 'prompt';
+            modePromptBtn.classList.add('active');
+            modeLiteraryBtn.classList.remove('active');
+            modeStoryboardBtn.classList.remove('active');
+            renderPhaseAccordion();
+            const idx = allPrompts.findIndex(p => p.filename === fn);
+            if (idx !== -1) loadEpisode(idx);
+          } else if (fn.includes('分镜头脚本')) {
             currentMode = 'storyboard';
             modeStoryboardBtn.classList.add('active');
             modeLiteraryBtn.classList.remove('active');
+            modePromptBtn.classList.remove('active');
             renderPhaseAccordion();
             const idx = allStoryboards.findIndex(sb => sb.filename === fn);
             if (idx !== -1) loadEpisode(idx);
@@ -256,6 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
               currentMode = 'literary';
               modeLiteraryBtn.classList.add('active');
               modeStoryboardBtn.classList.remove('active');
+              modePromptBtn.classList.remove('active');
               renderPhaseAccordion();
               loadEpisode(epIdx);
             } else {

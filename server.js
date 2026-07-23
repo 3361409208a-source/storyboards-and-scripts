@@ -8,6 +8,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const WORKSPACE_DIR = __dirname;
 const STORYBOARD_DIR = path.join(__dirname, '分镜头脚本');
+const PROMPT_DIR = path.join(__dirname, 'AI画面与视频提示词');
 
 app.use(cors());
 app.use(express.json());
@@ -27,13 +28,14 @@ function extractTitle(content, filename) {
   return title;
 }
 
-// Get metadata of all files (episodes, docs, storyboards)
+// Get metadata of all files (episodes, docs, storyboards, prompts)
 app.get('/api/files', (req, res) => {
   try {
     const files = fs.readdirSync(WORKSPACE_DIR);
     const result = {
       episodes: [],
       storyboards: [],
+      prompts: [],
       docs: []
     };
 
@@ -99,15 +101,41 @@ app.get('/api/files', (req, res) => {
       });
     }
 
+    // Parse 'AI画面与视频提示词' directory
+    if (fs.existsSync(PROMPT_DIR)) {
+      const prFiles = fs.readdirSync(PROMPT_DIR);
+      prFiles.forEach(file => {
+        if (!file.endsWith('.md')) return;
+
+        const filePath = path.join(PROMPT_DIR, file);
+        const stat = fs.statSync(filePath);
+        const content = fs.readFileSync(filePath, 'utf-8');
+        const title = extractTitle(content, file);
+
+        const prMatch = file.match(/^第(\d+)集/);
+        if (prMatch) {
+          const epNum = parseInt(prMatch[1], 10);
+          result.prompts.push({
+            filename: file,
+            epNum,
+            title,
+            size: stat.size,
+            updatedAt: stat.mtime
+          });
+        }
+      });
+    }
+
     result.episodes.sort((a, b) => a.epNum - b.epNum);
     result.storyboards.sort((a, b) => a.epNum - b.epNum);
+    result.prompts.sort((a, b) => a.epNum - b.epNum);
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// Read specific file (support both root and 分镜头脚本/)
+// Read specific file
 app.get('/api/file/:filename', (req, res) => {
   try {
     const filename = path.basename(req.params.filename);
@@ -115,6 +143,8 @@ app.get('/api/file/:filename', (req, res) => {
 
     if (filename.includes('分镜头脚本') && fs.existsSync(path.join(STORYBOARD_DIR, filename))) {
       filePath = path.join(STORYBOARD_DIR, filename);
+    } else if (filename.includes('AI提示词') && fs.existsSync(path.join(PROMPT_DIR, filename))) {
+      filePath = path.join(PROMPT_DIR, filename);
     }
 
     if (!fs.existsSync(filePath)) {
@@ -144,31 +174,13 @@ app.get('/api/search', (req, res) => {
 
     const matches = [];
 
-    // Search root files
-    const files = fs.readdirSync(WORKSPACE_DIR);
-    files.forEach(file => {
-      if (!file.endsWith('.md')) return;
-      const filePath = path.join(WORKSPACE_DIR, file);
-      const content = fs.readFileSync(filePath, 'utf-8');
-      const lines = content.split('\n');
-
-      lines.forEach((line, idx) => {
-        if (line.toLowerCase().includes(query)) {
-          matches.push({
-            filename: file,
-            lineNum: idx + 1,
-            snippet: line.trim()
-          });
-        }
-      });
-    });
-
-    // Search 分镜头脚本
-    if (fs.existsSync(STORYBOARD_DIR)) {
-      const sbFiles = fs.readdirSync(STORYBOARD_DIR);
-      sbFiles.forEach(file => {
+    // Helper search function
+    const searchInDir = (dirPath) => {
+      if (!fs.existsSync(dirPath)) return;
+      const files = fs.readdirSync(dirPath);
+      files.forEach(file => {
         if (!file.endsWith('.md')) return;
-        const filePath = path.join(STORYBOARD_DIR, file);
+        const filePath = path.join(dirPath, file);
         const content = fs.readFileSync(filePath, 'utf-8');
         const lines = content.split('\n');
 
@@ -182,7 +194,11 @@ app.get('/api/search', (req, res) => {
           }
         });
       });
-    }
+    };
+
+    searchInDir(WORKSPACE_DIR);
+    searchInDir(STORYBOARD_DIR);
+    searchInDir(PROMPT_DIR);
 
     res.json({ matches: matches.slice(0, 50) });
   } catch (err) {
@@ -191,7 +207,7 @@ app.get('/api/search', (req, res) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`剧本与分镜头预览系统已在 http://localhost:${PORT} 启动！`);
+  console.log(`剧本、分镜头与AI提示词预览系统已在 http://localhost:${PORT} 启动！`);
 });
 
 server.on('error', (err) => {
@@ -199,7 +215,7 @@ server.on('error', (err) => {
     const ALT_PORT = 5000;
     console.log(`端口 ${PORT} 被占用，尝试端口 ${ALT_PORT}...`);
     app.listen(ALT_PORT, () => {
-      console.log(`剧本与分镜头预览系统已在 http://localhost:${ALT_PORT} 启动！`);
+      console.log(`剧本、分镜头与AI提示词预览系统已在 http://localhost:${ALT_PORT} 启动！`);
     });
   } else {
     console.error('服务器错误:', err);
