@@ -39,7 +39,7 @@ app.get('/api/files', (req, res) => {
       docs: []
     };
 
-    // Parse workspace md files (Literary Scripts)
+    // Parse workspace md files (Literary Scripts & Core Docs)
     files.forEach(file => {
       if (!file.endsWith('.md')) return;
 
@@ -62,6 +62,7 @@ app.get('/api/files', (req, res) => {
         let typeName = '文档';
         if (file.includes('计划表')) typeName = '剧本写作计划表';
         else if (file.includes('世界观')) typeName = '世界观设定';
+        else if (file.includes('角色形象定型手册')) typeName = '角色形象定型手册';
         else if (file.includes('角色')) typeName = '角色人物网';
         else if (file.includes('排行榜')) typeName = '大模型排行榜';
         else if (file.includes('大纲')) typeName = '第一季大纲摘要';
@@ -174,7 +175,6 @@ app.get('/api/search', (req, res) => {
 
     const matches = [];
 
-    // Helper search function
     const searchInDir = (dirPath) => {
       if (!fs.existsSync(dirPath)) return;
       const files = fs.readdirSync(dirPath);
@@ -207,7 +207,7 @@ app.get('/api/search', (req, res) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`剧本、分镜头与AI提示词预览系统已在 http://localhost:${PORT} 启动！`);
+  console.log(`剧本、分镜头、AI提示词与角色手册预览系统已在 http://localhost:${PORT} 启动！`);
 });
 
 server.on('error', (err) => {
@@ -215,7 +215,7 @@ server.on('error', (err) => {
     const ALT_PORT = 5000;
     console.log(`端口 ${PORT} 被占用，尝试端口 ${ALT_PORT}...`);
     app.listen(ALT_PORT, () => {
-      console.log(`剧本、分镜头与AI提示词预览系统已在 http://localhost:${ALT_PORT} 启动！`);
+      console.log(`剧本、分镜头、AI提示词与角色手册预览系统已在 http://localhost:${ALT_PORT} 启动！`);
     });
   } else {
     console.error('服务器错误:', err);
