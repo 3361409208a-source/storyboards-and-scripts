@@ -107,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <li>
                 <a href="#" data-epnum="${ep.epNum}" class="ep-link">
                   <span class="ep-num-pill">第${ep.epNum}集</span>
-                  <span>${ep.title.replace(/^第\d+集[：\s]*/, '')}</span>
+                  <span>${ep.title.replace(/^第\d+集[：\s_]*/, '')}</span>
                 </a>
               </li>
             `).join('')}
@@ -243,7 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.search-item').forEach(item => {
         item.addEventListener('click', () => {
           const fn = item.getAttribute('data-filename');
-          if (fn.startsWith('storyboard_')) {
+          if (fn.includes('分镜头脚本')) {
             currentMode = 'storyboard';
             modeStoryboardBtn.classList.add('active');
             modeLiteraryBtn.classList.remove('active');

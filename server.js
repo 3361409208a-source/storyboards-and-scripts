@@ -7,7 +7,7 @@ const { marked } = require('marked');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const WORKSPACE_DIR = __dirname;
-const STORYBOARD_DIR = path.join(__dirname, 'storyboards');
+const STORYBOARD_DIR = path.join(__dirname, '分镜头脚本');
 
 app.use(cors());
 app.use(express.json());
@@ -37,7 +37,7 @@ app.get('/api/files', (req, res) => {
       docs: []
     };
 
-    // Parse workspace md files
+    // Parse workspace md files (Literary Scripts)
     files.forEach(file => {
       if (!file.endsWith('.md')) return;
 
@@ -46,7 +46,7 @@ app.get('/api/files', (req, res) => {
       const content = fs.readFileSync(filePath, 'utf-8');
       const title = extractTitle(content, file);
 
-      const epMatch = file.match(/^episode(\d+)_script\.md$/i);
+      const epMatch = file.match(/^第(\d+)集/);
       if (epMatch) {
         const epNum = parseInt(epMatch[1], 10);
         result.episodes.push({
@@ -58,11 +58,11 @@ app.get('/api/files', (req, res) => {
         });
       } else {
         let typeName = '文档';
-        if (file === 'script_writing_plan.md') typeName = '剧本写作计划表';
-        else if (file === 'world_setting.md') typeName = '世界观设定';
-        else if (file === 'characters.md') typeName = '角色人物网';
-        else if (file === 'leaderboard.md') typeName = '大模型排行榜';
-        else if (file === 'season1_outline.md') typeName = '第一季大纲';
+        if (file.includes('计划表')) typeName = '剧本写作计划表';
+        else if (file.includes('世界观')) typeName = '世界观设定';
+        else if (file.includes('角色')) typeName = '角色人物网';
+        else if (file.includes('排行榜')) typeName = '大模型排行榜';
+        else if (file.includes('大纲')) typeName = '第一季大纲摘要';
 
         result.docs.push({
           filename: file,
@@ -74,7 +74,7 @@ app.get('/api/files', (req, res) => {
       }
     });
 
-    // Parse storyboards directory
+    // Parse '分镜头脚本' directory
     if (fs.existsSync(STORYBOARD_DIR)) {
       const sbFiles = fs.readdirSync(STORYBOARD_DIR);
       sbFiles.forEach(file => {
@@ -85,7 +85,7 @@ app.get('/api/files', (req, res) => {
         const content = fs.readFileSync(filePath, 'utf-8');
         const title = extractTitle(content, file);
 
-        const sbMatch = file.match(/^storyboard_ep(\d+)\.md$/i);
+        const sbMatch = file.match(/^第(\d+)集/);
         if (sbMatch) {
           const epNum = parseInt(sbMatch[1], 10);
           result.storyboards.push({
@@ -107,13 +107,13 @@ app.get('/api/files', (req, res) => {
   }
 });
 
-// Read specific file (support both root and storyboards/)
+// Read specific file (support both root and 分镜头脚本/)
 app.get('/api/file/:filename', (req, res) => {
   try {
     const filename = path.basename(req.params.filename);
     let filePath = path.join(WORKSPACE_DIR, filename);
 
-    if (filename.startsWith('storyboard_') && fs.existsSync(path.join(STORYBOARD_DIR, filename))) {
+    if (filename.includes('分镜头脚本') && fs.existsSync(path.join(STORYBOARD_DIR, filename))) {
       filePath = path.join(STORYBOARD_DIR, filename);
     }
 
@@ -136,7 +136,7 @@ app.get('/api/file/:filename', (req, res) => {
   }
 });
 
-// Search across files
+// Search across all files
 app.get('/api/search', (req, res) => {
   try {
     const query = (req.query.q || '').trim().toLowerCase();
@@ -163,7 +163,7 @@ app.get('/api/search', (req, res) => {
       });
     });
 
-    // Search storyboards
+    // Search 分镜头脚本
     if (fs.existsSync(STORYBOARD_DIR)) {
       const sbFiles = fs.readdirSync(STORYBOARD_DIR);
       sbFiles.forEach(file => {
@@ -191,7 +191,7 @@ app.get('/api/search', (req, res) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`剧本与分镜预览系统已在 http://localhost:${PORT} 启动！`);
+  console.log(`剧本与分镜头预览系统已在 http://localhost:${PORT} 启动！`);
 });
 
 server.on('error', (err) => {
@@ -199,7 +199,7 @@ server.on('error', (err) => {
     const ALT_PORT = 5000;
     console.log(`端口 ${PORT} 被占用，尝试端口 ${ALT_PORT}...`);
     app.listen(ALT_PORT, () => {
-      console.log(`剧本与分镜预览系统已在 http://localhost:${ALT_PORT} 启动！`);
+      console.log(`剧本与分镜头预览系统已在 http://localhost:${ALT_PORT} 启动！`);
     });
   } else {
     console.error('服务器错误:', err);
