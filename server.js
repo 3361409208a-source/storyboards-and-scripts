@@ -13,6 +13,7 @@ const PROMPT_DIR = path.join(__dirname, 'AI画面与视频提示词');
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/角色人设与三视图', express.static(path.join(__dirname, '角色人设与三视图')));
 
 marked.setOptions({
   breaks: true,
@@ -63,6 +64,7 @@ app.get('/api/files', (req, res) => {
         if (file.includes('计划表')) typeName = '剧本写作计划表';
         else if (file.includes('世界观')) typeName = '世界观设定';
         else if (file.includes('角色形象定型手册')) typeName = '角色形象定型手册';
+        else if (file.includes('角色多视角三视图人设图')) typeName = '角色多视角三视图人设图';
         else if (file.includes('角色')) typeName = '角色人物网';
         else if (file.includes('排行榜')) typeName = '大模型排行榜';
         else if (file.includes('大纲')) typeName = '第一季大纲摘要';
@@ -207,7 +209,7 @@ app.get('/api/search', (req, res) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`剧本、分镜头、AI提示词与角色手册预览系统已在 http://localhost:${PORT} 启动！`);
+  console.log(`剧本、分镜头、AI提示词与角色三视图预览系统已在 http://localhost:${PORT} 启动！`);
 });
 
 server.on('error', (err) => {
@@ -215,7 +217,7 @@ server.on('error', (err) => {
     const ALT_PORT = 5000;
     console.log(`端口 ${PORT} 被占用，尝试端口 ${ALT_PORT}...`);
     app.listen(ALT_PORT, () => {
-      console.log(`剧本、分镜头、AI提示词与角色手册预览系统已在 http://localhost:${ALT_PORT} 启动！`);
+      console.log(`剧本、分镜头、AI提示词与角色三视图预览系统已在 http://localhost:${ALT_PORT} 启动！`);
     });
   } else {
     console.error('服务器错误:', err);
